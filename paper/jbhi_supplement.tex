@@ -19,7 +19,7 @@
 \newcommand{\Prb}{\mathbb{P}}
 
 \begin{document}
-\title{Supplementary Material for ``Certified Adaptive Examination of Blood Smears: Why Information-Gain Stopping Cannot Certify Rare Evidence, and What Can Be Guaranteed Instead''}
+\title{Supplementary Material for ``Certified Adaptive Examination of Blood Smears: Why Information-Gain Stopping Cannot Certify the Absence of Rare Evidence, and What Can Be Guaranteed Instead''}
 \author{Qudrat~Ullah and Bal\'azs~Harangi}
 \markboth{IEEE Journal of Biomedical and Health Informatics}{Ullah and Harangi: Supplementary Material}
 \maketitle
@@ -141,7 +141,7 @@ P11 & 88 & 0.274 & 0.698 & 0.756 & 0.810 & 0.45--0.75 & 0.04 & 0.034\\
 Two classical ways of using the scores did not improve on the trade-off of Section~V-C (exploratory; 400 new specimens per point, on which the hedged mixture needed 0.62--0.81, 0.77--0.85 and 0.93--1.27). A prediction control variate with uniform sampling, the design-based counterpart of a difference estimator, needed 0.85--0.95 times the cells of ALPHA in distribution at margins up to 0.05 and 0.94--1.25 times under shift: a betting test must limit its bets against high-scoring fields without blasts, which offsets most of the variance reduction. Sampling within four score strata needed 0.56--0.73 in distribution, 0.74--0.85 on MLL23 and 0.92--1.50 on RV-PBS, and the mixture with the control variate 0.56--0.75, 0.71--0.85 and 0.90--1.23; all kept false certification $\le0.035$. Reversing the roles of the two large sources gave the same pattern (exploratory): a probe cross-fitted on MLL23, whose folds can only be split by cell, needed 0.44--0.62 times the cells of ALPHA in distribution with hedged bets and 0.88--1.00 times when applied unchanged to KU-Optofil, where its false-positive rate rose from 0.05 to 0.46 at a sensitivity of 0.998 (AUC 0.956); false certification stayed $\le0.037$.
 
 \section{Part~I robustness and pre-registered hypotheses}
-The pre-registered Part~I sensitivity analyses changed no direction (difference from uniform sampling at $k=1$, fold-level $t$ intervals). With max pooling it was $-0.115$ $[-0.198,-0.032]$ at $m=10$ and $-0.056$ $[-0.141,0.029]$ at $m=20$, and InfoDPP-PAC still missed 73\% and 77\% of specimens; with single-cell representations it was $-0.036$ $[-0.079,0.007]$ at $m=10$; and across operating points of 5--50\% of the fields it never exceeded 0.13 in absolute value at $m\ge10$. A single-host background enlarged the residual advantage ($-0.27$ $[-0.38,-0.16]$ at $m=10$ and $-0.15$ $[-0.19,-0.10]$ at $m=20$), although InfoDPP-PAC still missed 57\% and 71\% of specimens; that construction draws up to 4,000 background cells with replacement from about 110 cells of one patient, so ``the advantage vanishes by $m=20$'' depends on the background. Varying the four InfoDPP-PAC settings that the original paper does not report ($\rho$, kernel length-scale, noise variance and seed size; exploratory, 2,000 new specimens) changed its miss rate and its difference from uniform sampling by at most 0.03, with no significant change (smallest Holm-adjusted McNemar $p=0.38$). Of the 15 pre-registered empirical hypotheses 12 were supported, and the 5 implementation checks passed (Table~\ref{tab:hyp}); the proposal's rarity hypothesis (Kill-test 2) had already failed on exploratory data and was replaced by H1b before the confirmatory run.
+The pre-registered Part~I sensitivity analyses changed no direction (difference from uniform sampling at $k=1$, fold-level $t$ intervals). With max pooling it was $-0.115$ $[-0.198,-0.032]$ at $m=10$ and $-0.056$ $[-0.141,0.029]$ at $m=20$, and InfoDPP-PAC still missed 73\% and 77\% of specimens; with single-cell representations it was $-0.036$ $[-0.079,0.007]$ at $m=10$; and across operating points of 5--50\% of the fields it never exceeded 0.13 in absolute value at $m\ge10$. A single-host background enlarged the residual advantage ($-0.27$ $[-0.38,-0.16]$ at $m=10$ and $-0.15$ $[-0.19,-0.10]$ at $m=20$), although InfoDPP-PAC still missed 57\% and 71\% of specimens; that construction draws up to 4,000 background cells with replacement from about 110 cells of one patient, so ``the advantage vanishes by $m=20$'' depends on the background. Varying the four InfoDPP-PAC settings that were not reported in the original paper ($\rho$, kernel length-scale, noise variance and seed size; exploratory, 2,000 new specimens) changed its miss rate and its difference from uniform sampling by at most 0.03, with no significant change (smallest Holm-adjusted McNemar $p=0.38$). Of the 15 pre-registered empirical hypotheses, 12 were supported, and all five implementation checks passed (Table~\ref{tab:hyp}); the proposal's rarity hypothesis (Kill-test 2) had already failed on exploratory data and was replaced by H1b before the confirmatory run.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -192,6 +192,29 @@ Classifier-driven betting, KU-Optofil & 0.45--0.77 & 0.36--0.73\\
 Classifier-driven betting, RV-PBS & 0.97, 1.67, 3.00 & 1.01, 1.82, 3.08\\
 Hedged 50\% mixture, KU; RV-PBS & 0.61--0.81; 0.95--1.15 & 0.59--0.78; 0.97--1.24\\
 FC, KU-Optofil; RV-PBS & 0.034; 0.028 & 0.034; 0.040\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Blast share among leukocytes (RQ3)}
+The Part~III background pool, every non-blast image of the blast-free KU-Optofil patients, holds 27,143 images; 2,799 of them (10.3\%) are giant platelets (2,725), platelet clusters (57) or erythroblasts (17), which a leukocyte differential does not count. In the main experiments $p$ is therefore the blast share of imaged objects. In the same specimen the share among leukocytes, $B/(M-K)$ with $K$ non-leukocytes, is never below $p$, so a certificate of ``$p>\theta$'' also implies a leukocyte share above $\theta$, whereas a certificate of ``$p<\theta$'' does not carry over. With the expected composition, a 500-cell specimen at $p=\theta$ has a blast share among leukocytes of 0.110 ($\theta=0.10$) and 0.218 ($\theta=0.20$). Validity does not depend on which objects form the frame, but the clinical reading of $p$ does, and cost could, because platelets may be easy negatives for the classifier. With leukocytes only (exploratory; 3,600 new specimens), the probe's false-positive rate at the 95\%-specificity threshold was 0.054 instead of 0.050, false certification at $p=\theta$ stayed $\le0.030$, and median costs differed from the confirmatory run by at most 15 cells (Table~\ref{tab:leuko}).
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Full background (confirmatory run, 1,000 specimens per row) and leukocytes only (Leuk.; exploratory, 1,000 specimens at $p=\theta$, else 400); $M=500$, $\alpha=0.05$. Rows with $p=\theta$: false certification; others: median cells to certify.}\label{tab:leuko}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{ALPHA, uniform} & \multicolumn{2}{c}{Betting, uniform} & \multicolumn{2}{c}{Classifier-driven}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+$\theta$ & $p$ & Full & Leuk. & Full & Leuk. & Full & Leuk.\\
+\midrule
+0.10 & 0.10 & 0.022 & 0.030 & 0.006 & 0.012 & 0.005 & 0.001\\
+0.10 & 0.12 & 390 & 395 & 420 & 420 & 220 & 225\\
+0.10 & 0.15 & 165 & 160 & 270 & 267.5 & 75 & 75\\
+0.20 & 0.20 & 0.012 & 0.022 & 0.011 & 0.016 & 0.001 & 0.002\\
+0.20 & 0.22 & 445 & 445 & 460 & 455 & 335 & 335\\
+0.20 & 0.25 & 250 & 235 & 340 & 350 & 145 & 140\\
 \bottomrule
 \end{tabular}
 \end{table}

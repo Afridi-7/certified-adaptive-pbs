@@ -1,6 +1,6 @@
 # Certified Adaptive Examination of Blood Smears
 
-Research code and paper: *Why Information-Gain Stopping Cannot Certify Rare Evidence, and What Can Be Guaranteed Instead.*
+Research code and paper: *Why Information-Gain Stopping Cannot Certify the Absence of Rare Evidence, and What Can Be Guaranteed Instead.*
 Author: Qudrat Ullah · Supervisor: Balázs Harangi · University of Debrecen
 
 This is a methodological and empirical study. It is **not** a clinical tool, and nothing here establishes

@@ -15,7 +15,7 @@ abstract: >-
   Code, pre-registration and stored results for a methodological study of what an adaptive examination of a blood
   smear can guarantee about unexamined material: a reimplemented information-saturation stopping rule, limits for
   certifying the absence of rare evidence and for certifying a blast-proportion threshold, and design-based,
-  anytime-valid certification of blast-count decisions. Not a clinical tool.
+  anytime-valid certification of blast-proportion threshold decisions. Not a clinical tool.
 keywords:
   - anytime-valid inference
   - risk-limiting audits

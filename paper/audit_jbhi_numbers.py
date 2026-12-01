@@ -117,7 +117,7 @@ except Exception as e:
 
 # ------------------------------------------------------------------ RQ1
 med = E.groupby(["m", "k"]).infodpp_n.median()
-check("rq1.stop", "In 24,000 confirmatory episodes the median stop was 32--33 of 200 fields in every cell, varying by at most one field",
+check("rq1.stop", "In 24,000 confirmatory episodes the median stop was 32--33 of 200 fields in every $(m,k)$ condition, varying by at most one field",
       [("24000", len(E))] + rng("32--33", med.values) + [("<=1", max(med.xs(m).max() - med.xs(m).min() for m in E.m.unique()))])
 auc = E.groupby("m").kt1_auc_info_step1.mean(); aucr = E.groupby("m").kt1_auc_relevance.mean()
 check("rq1.auc_info", "fell from 0.778 at $m=1$ to 0.593, 0.552 and 0.525 at $m=5,10,20$",
@@ -151,8 +151,8 @@ ftm = FT[FT.k == 1].groupby("m").infodpp_fieldteacher_miss.mean()
 check("rq1.teacher", "hardly changed its misses (0.32, 0.66, 0.76 and 0.77; exploratory)",
       [("0.32", ftm[1]), ("0.66", ftm[5]), ("0.76", ftm[10]), ("0.77", ftm[20])])
 sc = J("stopping_class_v1", "summary.json"); k1r = [r for r in sc["by_m_k"] if r["k"] == 1]
-gap = max(max(r["infodpp_miss"], r["gp_var_miss"], r["kcenter_miss"]) - min(r["infodpp_miss"], r["gp_var_miss"], r["kcenter_miss"]) for r in k1r)
-check("rq1.rules", "calibrated to the same cost on 4,000 new specimens, missed within 0.04 of InfoDPP-PAC in every cell",
+gap = max(max(r["infodpp_miss"], r["gp_var_miss"], r["kcenter_miss"]) - min(r["infodpp_miss"], r["gp_var_miss"], r["kcenter_miss"]) for r in sc["by_m_k"])
+check("rq1.rules", "calibrated to the same cost on 4,000 new specimens (exploratory), missed within 0.04 of InfoDPP-PAC in every tested $(m,k)$ condition",
       [("4000", len(pd.read_csv(R("stopping_class_v1", "episodes.csv")))), ("<=0.04", gap)])
 ranked = [r["ranked_miss"] for r in k1r]; pred = [sc["bridge"][str(r["m"])]["predicted_exact_iid"] for r in k1r]
 check("rq1.ranked", "missed 0.05, 0.14, 0.21 and 0.37, against 0.051, 0.146, 0.221 and 0.394 predicted",
@@ -234,7 +234,18 @@ for line in tab1.splitlines():
     pairs.append((cc[k], ms_(th, p, 4000, "approx_0.05")))
 check("table1", "\\label{tab:mscale}", pairs, note=f"{len(pairs)} cells")
 per = ms[ms.p > ms.theta + 1e-9].groupby(["theta", "M", "p"]).size()
-check("table1.caption", "400 specimens per cell", [("400", per.min()), ("400", per.max())])
+check("table1.caption", "400 specimens per table entry", [("400", per.min()), ("400", per.max())])
+# daggers: only on C entries, and exactly where the specimen needs more blasts than the 489 blast images (reuse)
+dag_ok, n_dag = True, 0
+for line in tab1.splitlines():
+    m_ = re.match(r"^(0\.\d0) & (0\.\d\d) & (.*)\\\\$", line.strip())
+    if not m_: continue
+    p_ = float(m_.group(2)); cc = [c.strip() for c in m_.group(3).split("&")]
+    for j, M_ in enumerate((500, 1000, 2000, 4000)):
+        reuse = round(p_ * M_) > 489
+        dag_ok &= ("dagger" not in cc[2 * j]) and (("dagger" in cc[2 * j + 1]) == reuse); n_dag += reuse
+OUT.append(dict(id="table1.dagger", ok=bool(dag_ok) and "affects only C, because U uses labels alone" in TEX, in_doc=True,
+                detail=f"daggers only on C entries, at the {n_dag} entries with p*M > 489 blasts", note="489 blast images"))
 P3c = [(t, c) for t, key in ((0.10, "theta_0.10"), (0.20, "theta_0.20")) for c in P3[key]["H3c_adaptive_cheaper"]["cells"]]
 d500 = max(max(abs(c["median_alpha_uniform"] - ms_(t, c["p"], 500, "alpha_uniform_0.05")), abs(c["median_bet_prop"] - ms_(t, c["p"], 500, "bet_prop_0.05"))) for t, c in P3c)
 check("table1.sep", "so its medians differ by up to 10 cells", [("10", d500)], note="M = 500 column against the confirmatory medians (H3c cells)")
@@ -279,7 +290,9 @@ check("rq4.shift", "blast sensitivity fell from 0.91 to 0.340 [0.250, 0.421] on 
        ("0.058", ext["H4b_fp_rises"]["rv_fp"]), ("0.060", mll["fp"]), ("0.050", ext["H4b_fp_rises"]["ku_fp"])])
 A3 = J("a3_decisions.json")
 allvalid = max(v["rate"] for b in BR.values() for v in b["validity"].values())
-check("rq4.shift_valid", "Every design stayed valid (H4c; all $\\le0.034$)", [("<=0.034", allvalid)])
+shift_valid = max(v["rate"] for s_ in ("mll23", "rvpbs") for v in BR[s_]["validity"].values())
+check("rq4.shift_valid", "Classifier-driven betting stayed valid on RV-PBS (H4c, confirmatory; 0.003), as did every design on both sources in the exploratory rerun ($\\le0.034$)",
+      [("0.003", ext["H4c_validity_under_shift"]["rate"]), ("1000", ext["H4c_validity_under_shift"]["n"]), ("<=0.034", shift_valid)], note="H4c: classifier-driven betting, 3 of 1,000")
 m15, m20, v15, v20 = brr("mll23", .10, .15, "bet_prop"), brr("mll23", .10, .20, "bet_prop"), brr("rvpbs", .10, .15, "bet_prop"), brr("rvpbs", .10, .20, "bet_prop")
 check("rq4.ratios", "needed 1.30 [1.18, 1.37] and 1.46 [1.36, 1.75] times the cells on MLL23 at $p=0.15$ and $0.20$, and 1.67 [1.53, 1.75] and 3.00 [2.79, 3.33] times on RV-PBS",
       [(f"{x:.2f}", x) for d_ in (m15, m20, v15, v20) for x in (d_["ratio"], d_["ci95"][0], d_["ci95"][1])])
@@ -287,8 +300,9 @@ check("rq4.h6d", "the confirmatory comparison with uniform betting gave 1.77 on 
       [("1.77", A3["H6d_reversal_replicates"]["median_prop"] / A3["H6d_reversal_replicates"]["median_uniform"])])
 h6c = [c["retained"] for c in A3["H6c_mixture_keeps_gain_in_distribution"]["cells"].values()]
 h6b = A3["H6b_mixture_caps_loss_under_shift"]["cells"]["p0.20"]
-check("rq4.mixture", "kept 58--73\\% of the saving over uniform betting (H6c) but cut the RV-PBS excess only to $+23\\%$ [11, 30], missing the pre-registered 20\\% bound (H6b), and a 25\\% uniform share gave essentially no protection (ratio 1.73)",
-      rng("58\\%--73\\%", h6c) + [("23\\%", h6b["ratio"] - 1), ("11", (h6b["ci95"][0] - 1) * 100), ("30", (h6b["ci95"][1] - 1) * 100), ("1.73", h6b["mix25_ratio_descriptive"])])
+check("rq4.mixture", "kept 58--73\\% of the saving over uniform betting (H6c) but on RV-PBS at $p=0.20$ it needed 1.23 (95\\% CI, 1.11--1.30) times the cells of uniform betting, so the upper bound exceeded the pre-registered 1.20 (H6b), and a 25\\% uniform share gave essentially no protection (ratio 1.73)",
+      rng("58\\%--73\\%", h6c) + [("1.23", h6b["ratio"]), ("1.11", h6b["ci95"][0]), ("1.30", h6b["ci95"][1]), ("1.73", h6b["mix25_ratio_descriptive"])] +
+      [("0", int(A3["H6b_mixture_caps_loss_under_shift"]["supported"]))], note="CI: 2.5% and 97.5% quantiles of 2,000 paired episode bootstraps; H6b required the upper bound < 1.20")
 mixk = [brr("ku", t, p, "hedge_mix50")["ratio"] for t, p in KU_ALT]
 mixm = [brr("mll23", .10, p, "hedge_mix50")["ratio"] for p in (0.12, 0.15, 0.20)]; mixv = [brr("rvpbs", .10, p, "hedge_mix50")["ratio"] for p in (0.12, 0.15, 0.20)]
 check("rq4.hedged", "with hedged bets it needed 0.61--0.81 times the cells of ALPHA in distribution, 0.77--0.82 on MLL23 and 0.95--1.15 on RV-PBS",
@@ -351,7 +365,7 @@ OUT.append(dict(id="rq4.orders", ok=10 <= ratio_lo and ratio_hi <= 100, in_doc="
                 detail=f"ICC of the clustered E3.1 arrangements {min(stress):.2f}-{max(stress):.2f} over the bias-corrected real ICC 0.013-0.043: {ratio_lo:.0f} to {ratio_hi:.0f} times", note=""))
 UF = J("unequal_fields_v1", "summary.json"); uv = UF["validity"]
 cons = max(uv[c][d]["a0.05"]["rate"] for c in uv for d in ("assort", "assort_bet", "known_unif", "known_prop"))
-check("rq4.unequal", "Marrow quadrants hold 12--29 nucleated cells (interquartile range). With these sizes, averaging field proportions, the mean-of-ratios estimator \\cite{cochran1977}, certified falsely in 0.38 [0.35, 0.41] and 0.32 [0.29, 0.35]",
+check("rq4.unequal", "Marrow quadrants hold 12--29 nucleated cells (interquartile range). With these sizes (exploratory), averaging field proportions, the mean-of-ratios estimator \\cite{cochran1977}, certified falsely in 0.38 [0.35, 0.41] and 0.32 [0.29, 0.35]",
       [("12", UF["partA"]["quadrant_cells"]["q25"]), ("29", UF["partA"]["quadrant_cells"]["q75"]),
        ("0.38", uv["theta0.10_gamma0"]["naive"]["a0.05"]["rate"]), ("0.35", uv["theta0.10_gamma0"]["naive"]["a0.05"]["cp95"][0]), ("0.41", uv["theta0.10_gamma0"]["naive"]["a0.05"]["cp95"][1]),
        ("0.32", uv["theta0.20_gamma0"]["naive"]["a0.05"]["rate"]), ("0.29", uv["theta0.20_gamma0"]["naive"]["a0.05"]["cp95"][0]), ("0.35", uv["theta0.20_gamma0"]["naive"]["a0.05"]["cp95"][1])])
@@ -369,12 +383,12 @@ over, under = pv_[pv_.p_r > pv_.p_s + 1e-12], pv_[pv_.p_r < pv_.p_s - 1e-12]; ex
 check("rq4.readers", "The second reader called a blast in 1.1\\% [0.7, 1.7] of the first reader's counted non-blasts and a non-blast in 1.2\\% [0.8, 1.6] of its blasts; 2.7\\% of cells were counted by one reader only",
       [("1.1\\%", ag["blast_call_given_nonblast"]), ("0.7", ag["ci95_fp"][0] * 100), ("1.7", ag["ci95_fp"][1] * 100), ("1.2\\%", ag["nonblast_call_given_blast"]),
        ("0.8", ag["ci95_fn"][0] * 100), ("1.6", ag["ci95_fn"][1] * 100), ("2.7\\%", VE["counted_vs_excluded_disagreement_reader0"])])
-check("rq4.verifier", "(83 specimens), the reader's proportion differed from the consensus by a median of 0.005 (maximum 0.075)",
+check("rq4.verifier", "(exploratory; 83 specimens), the reader's proportion differed from the consensus by a median of 0.005 (maximum 0.075)",
       [("83", VE["n_specimens"]), ("0.005", VE["abs_reader_bias_quantiles"]["0.5"]), ("0.075", VE["reader_minus_consensus_p"]["max_abs"])])
 check("rq4.verifier_sign", "was certified falsely in all 23 specimens in which the reader over-counted (0.28 of runs), ``$p<\\theta_s$'' in all 52 in which it under-counted (0.63), and in at most 0.008 of runs in the 8 without error",
       [("23", len(over)), ("23", int((over.above > 0.05).sum())), ("0.28", fc["above"]["pooled"]), ("52", len(under)), ("52", int((under.below > 0.05).sum())),
        ("0.63", fc["below"]["pooled"]), ("8", len(exact)), ("<=0.008", float(max(exact.above.max(), exact.below.max())))])
-check("rq4.verifier_fix", "did not repair this (0.16, 0.42); a margin of 0.03, selected on the same specimens, sufficed for ``above'' but not for ``below''",
+check("rq4.verifier_fix", "did not repair this (0.16, 0.42); a margin of 0.03, chosen on the same specimens, sufficed for ``above'' (0.0003; $\\le0.013$ per specimen) but not for ``below''",
       [("0.16", fc["above_corr"]["pooled"]), ("0.42", fc["below_corr"]["pooled"]), ("0", fc["above_m0.03"]["n_specimens_gt_alpha"]), ("10", fc["below_m0.03"]["n_specimens_gt_alpha"])],
       note="'not for below': 10 specimens above alpha with the 0.03 margin")
 gen = open(R("benchmark_v1", "benchmark_rows.tex"), encoding="utf-8").read().strip().splitlines()
@@ -391,7 +405,8 @@ for line in top.splitlines():
         vals += [float(x) for c in [c.strip() for c in line.split("&")][1:8] for x in re.findall(r"\d+\.\d+|(?<![\d.])0(?![\d.])", c.replace("$^c$", ""))]
 check("rq4.bench", "where their assumptions held, design-based tests kept false certification at or below 0.034, whereas every analysis without a design-based guarantee failed in some condition, even where it looked acceptable in distribution (cells as draws, 0.041) or pooled over real arrangements (0.051)",
       [("<=0.034", max(vals)), ("0.041", A3["H5b_naive_cell_analysis_breaks_under_clustering"]["cells"]["theta0.2"]["scattered"]["rate"]), ("0.051", RA["naive_cell"]["pooled_rate"])])
-check("table3.reader", "One reader with margin 0.03: 0.0003 [0.013]", [("0.0003", fc["above_m0.03"]["pooled"]), ("0.013", fc["above_m0.03"]["max_specimen"])])
+check("table3.reader", "sufficed for ``above'' (0.0003; $\\le0.013$ per specimen)", [("0.0003", fc["above_m0.03"]["pooled"]), ("<=0.013", fc["above_m0.03"]["max_specimen"])])
+OUT.append(dict(id="table3.no_orphan", ok="One reader with margin" not in TEX, in_doc=True, detail="orphan note removed from the Table III caption", note=""))
 ufM = [c[d]["median_M"] for v in UF["cost"].values() for c in v.values() for d in c]
 check("table3.sizes", "about 1,300 with unequal fields; median 105 real cells", [("13", np.median(ufM) / 100), ("105", RAS["cells_per_specimen"]["median"])])
 
@@ -424,7 +439,7 @@ for line in hyp.splitlines():
         part += [f"{mm.group(1)}{chr(c)}" for c in range(ord(mm.group(2)), ord(mm.group(3)) + 1)] if mm else [tok]
     ids += [(h, m_.group(2), m_.group(3) == "yes") for h in part]
 nE = sum(1 for _, t, _ in ids if t == "E"); nEs = sum(1 for _, t, s in ids if t == "E" and s); nV = sum(1 for _, t, _ in ids if t == "V")
-check("hyp.count", "Of the 15 pre-registered empirical hypotheses 12 were supported, and the 5 implementation checks passed",
+check("hyp.count", "Of the 15 pre-registered empirical hypotheses, 12 were supported, and all five implementation checks passed",
       [("15", nE), ("12", nEs), ("5", nV), ("20", len(ids))], note="counted from Supplement Table S4")
 ext_v = {"H1a": dec1["H1a"]["supported"], "H1b": dec1["H1b"]["supported"], "H1c": dec1["H1c"]["supported"], "H1d": dec1["H1d"]["supported"], "KT1": dec1["KT1"]["supported"],
          "H4a": ext["H4a_recall_drops"]["supported"], "H4b": ext["H4b_fp_rises"]["supported"], "H4c": ext["H4c_validity_under_shift"]["supported"], "H7a": CL["H7a_clustering_S1"]["supported"]}
@@ -572,6 +587,46 @@ labels = ["KU-Optofil AUC; sensitivity", "RV-PBS AUC; sensitivity; FP rate", "In
 for lab, a_, b_ in zip(labels, d_rows("dinov2"), d_rows("dinobloom")):
     row = f"{lab} & {a_} & {b_}\\\\"
     OUT.append(dict(id=f"tableS5.{lab.split()[0].replace('$', '')}", ok=row in SUPP, in_doc=True, detail=row, note="recomputed row"))
+
+# ------------------------------------------------------------------ conformal risk control budget (RQ3; part2_proof section 6)
+from fractions import Fraction
+def crc_budget(al, n): return al - (1 - al) / n                  # usable empirical-risk budget, loss bound 1
+al01 = Fraction(1, 100); nmax_nonpos = max(n for n in range(1, 1000) if crc_budget(al01, n) <= 0)
+check("rq3.crc", "leaves no positive risk budget at $\\alpha=0.01$ with at most 99 positive calibration episodes",
+      [("99", nmax_nonpos), ("0", float(crc_budget(al01, 99))), ("<=0", float(crc_budget(al01, 98)))], note="budget alpha-(1-alpha)/n: <0 for n<=98, =0 at n=99, >0 from n=100")
+# ------------------------------------------------------------------ blast share among leukocytes (Supplement S7, Table S6)
+LKc = J("leukocyte_bg_v1", "config.json"); LK = pd.read_csv(R("leukocyte_bg_v1", "summary.csv"))
+comp = LKc["bg_composition_all"]; nonl = comp["giant_platelet"] + comp["platelet_cluster"] + comp["erythroblast"]
+def leuk_share(th, s=LKc["nonleuko_share_of_bg"]): return th / (1 - (1 - th) * s)
+lk_fc = LK[np.isclose(LK.theta, LK.p)][["alpha_uniform_false_cert", "bet_uniform_false_cert", "bet_prop_false_cert"]].values.max()
+P3F = {}
+for th, key in ((0.10, "theta010"), (0.20, "theta020")):
+    for p_ in (th, round(th + 0.02, 2), round(th + 0.05, 2)):
+        P3F[(th, p_)] = pd.read_csv(R(f"part3_{key}", f"episodes_p{p_:.2f}.csv"))
+def lk(th, p_, col): return float(LK[np.isclose(LK.theta, th) & np.isclose(LK.p, p_)][col].iloc[0])
+dcost = max(abs(P3F[(th, p_)][f"{d}_cells"].median() - lk(th, p_, f"{d}_median_cells"))
+            for th in (0.10, 0.20) for p_ in (round(th + 0.02, 2), round(th + 0.05, 2)) for d in ("alpha_uniform", "bet_uniform", "bet_prop"))
+check("data.leuko", "10.3\\% of them giant platelets, platelet clusters or erythroblasts, so in the main experiments $p$ is the blast share of imaged objects, not of leukocytes. With leukocytes only (exploratory), false certification stayed $\\le0.030$ and median costs moved by at most 15 cells",
+      [("10.3\\%", LKc["nonleuko_share_of_bg"]), ("<=0.030", lk_fc), ("<=15", dcost)])
+check("supp.leuko", "holds 27,143 images; 2,799 of them (10.3\\%) are giant platelets (2,725), platelet clusters (57) or erythroblasts (17)",
+      [("27143", LKc["bg_all"]), ("2799", nonl), ("10.3\\%", nonl / LKc["bg_all"]), ("2725", comp["giant_platelet"]), ("57", comp["platelet_cluster"]), ("17", comp["erythroblast"])])
+check("supp.leuko2", "a blast share among leukocytes of 0.110 ($\\theta=0.10$) and 0.218 ($\\theta=0.20$)", [("0.110", leuk_share(0.10)), ("0.218", leuk_share(0.20))],
+      note="theta / (1 - (1 - theta) * non-leukocyte share of the background)")
+check("supp.leuko3", "With leukocytes only (exploratory; 3,600 new specimens), the probe's false-positive rate at the 95\\%-specificity threshold was 0.054 instead of 0.050, false certification at $p=\\theta$ stayed $\\le0.030$, and median costs differed from the confirmatory run by at most 15 cells",
+      [("3600", len(pd.read_csv(R("leukocyte_bg_v1", "episodes.csv")))), ("0.054", LKc["fp_rate_bg_leuko_at_0p031"]), ("0.050", LKc["fp_rate_bg_all_at_0p031"]), ("<=0.030", lk_fc), ("<=15", dcost)])
+tabS6 = SUPP[SUPP.index("\\label{tab:leuko}"):SUPP.index("\\end{table", SUPP.index("\\label{tab:leuko}"))]
+pairsS6 = []
+for line in tabS6.splitlines():
+    m_ = re.match(r"^(0\.\d0) & (0\.\d\d) & (.*)\\\\$", line.strip())
+    if not m_: continue
+    th, p_ = float(m_.group(1)), float(m_.group(2)); cc = [c.strip() for c in m_.group(3).split("&")]
+    for j, d in enumerate(("alpha_uniform", "bet_uniform", "bet_prop")):
+        if np.isclose(th, p_):
+            pairsS6 += [(cc[2 * j], P3F[(th, p_)][f"{d}_cert"].mean()), (cc[2 * j + 1], lk(th, p_, f"{d}_false_cert"))]
+        else:
+            pairsS6 += [(cc[2 * j], P3F[(th, p_)][f"{d}_cells"].median()), (cc[2 * j + 1], lk(th, p_, f"{d}_median_cells"))]
+check("tableS6", "\\label{tab:leuko}", pairsS6 + [("1000", min(len(v) for v in P3F.values())), ("1000", LK[np.isclose(LK.theta, LK.p)].n.min()), ("400", LK[~np.isclose(LK.theta, LK.p)].n.max())],
+      note=f"{len(pairsS6)} entries; Full = confirmatory Part III episodes")
 
 # ------------------------------------------------------------------ validity statement of the abstract
 valid = {"part3": max(h3a), "clustering": h5a, "population size": v05, "rerun": allvalid, "unequal": cons,
